@@ -37,7 +37,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  text-align: start;
+  text-align: center;
 }
 
 h1,

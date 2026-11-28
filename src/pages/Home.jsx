@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { fetchProducts } from '../services/productsService'
 import { setTitle } from '../utils/seo'
-import home from '../assets/home.jpeg'
+const home = 'https://res.cloudinary.com/dillnn4li/image/upload/v1795899223/WhatsApp_Image_2026-11-28_at_10.53.25_PM_w6xsr9.jpg'
 
 function AnimatedCounter({ value, prefix = '', suffix = '', duration = 1200 }) {
   const ref = useRef(null)
@@ -147,15 +147,21 @@ export default function Home() {
               </span>
 
               <h1 className="mt-8 text-5xl font-bold leading-tight text-[#4a5225] lg:text-6xl">
-                أناقة الرجال
-                <br />
-                <span className="inline-flex min-h-[30px] items-center text-[#bea642]">
-                  <TypewriterText phrases={[' تبدأ من التفاصيل', 'ستايل يعكس شخصيتك', 'هوية عربية بروح عصرية']} />
-                </span>
-              </h1>
+  نبراس
+  <br />
+  <span className="inline-flex min-h-[70px] items-center text-[#bea642]">
+    <TypewriterText
+      phrases={[
+        'هوية عربية بتصاميم عصرية',
+        'لبس له معنى',
+        'ما وراء المألوف',
+      ]}
+    />
+  </span>
+</h1>
 
               <p className="mt-8 max-w-2xl text-lg leading-9 text-gray-600">
-                نبراس تقدم تجربة مختلفة في عالم الملابس الرجالية،
+                نبراس تقدم تجربة مختلفة في عالم الملابس الرجالية，
                 تجمع بين الفخامة والبساطة والهوية العربية العصرية
                 في كل قطعة.
               </p>
@@ -254,7 +260,7 @@ export default function Home() {
 
           <div className="mt-12 text-center">
             <Link
-              to="/shop"
+              to="/collections"
               className="inline-flex rounded-full bg-[#4a5225] px-8 py-4 font-semibold text-white transition hover:bg-[#bea642]"
             >
               عرض جميع المنتجات

@@ -1,14 +1,26 @@
-import React from 'react'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+
 import { getProductById } from '../services/productsService'
 import { useCart } from '../context/CartContext'
+import { PRODUCT_FABRICS } from '../data/productMetadata'
+
 import QuantitySelector from '../components/QuantitySelector'
 import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
-import { setTitle } from '../utils/seo'
-import { formatPrice } from '../utils/formatters'
+
+function formatPrice(price, currency = 'EGP') {
+  return new Intl.NumberFormat('ar-EG', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 0,
+  }).format(price || 0)
+}
+
+function setTitle(title) {
+  document.title = `${title} | Nebras`
+}
 
 export default function ProductDetails() {
   const { id } = useParams()
@@ -22,164 +34,257 @@ export default function ProductDetails() {
   const [selectedSize, setSelectedSize] = useState(null)
 
   useEffect(() => {
-    let mounted = true
+    let isMounted = true
 
-    async function load() {
+    async function loadProduct() {
       setLoading(true)
+
       try {
-        const p = await getProductById(id)
-        if (!mounted) return
-        setProduct(p || null)
-        setSelectedColor(p?.colors?.[0] || null)
-        setSelectedSize(p?.sizes?.[0] || null)
+        const result = await getProductById(id)
+
+        if (!isMounted) return
+
+        setProduct(result)
+
+        if (result) {
+          setSelectedColor(result.colors?.[0] || null)
+          setSelectedSize(result.sizes?.[0] || null)
+          setTitle(result.name || result.arabicName || 'تفاصيل المنتج')
+        }
+      } catch (error) {
+        console.error('Loading product failed:', error)
+
+        if (isMounted) {
+          setProduct(null)
+        }
       } finally {
-        if (mounted) setLoading(false)
+        if (isMounted) {
+          setLoading(false)
+        }
       }
     }
 
-    load()
+    loadProduct()
+
     return () => {
-      mounted = false
+      isMounted = false
     }
   }, [id])
 
-  useEffect(() => {
-    if (product) setTitle(`${product.arabicName || product.name} - نبراس`)
-  }, [product])
+  function handleAddToCart() {
+    if (!product) return
 
-  if (loading) return <LoadingSpinner />
+    const defaultFabric =
+      PRODUCT_FABRICS.find((fabric) => fabric.id === 'milton') ||
+      PRODUCT_FABRICS[0]
 
-  if (!product) {
-    return (
-      <div className="py-20">
-        <EmptyState title="المنتج غير موجود" description="عذرًا، المنتج الذي طلبته غير متوفر." />
-      </div>
-    )
-  }
-
-  function handleAdd() {
     const forCart = {
       ...product,
-      price: product.price || 0,
-      discountPrice: product.discountPrice || null,
+      price: defaultFabric.price,
+      discountPrice: null,
       currency: product.currency || 'EGP',
-      selectedImage: selectedColor?.image,
+      selectedImage: selectedColor?.image || product.colors?.[0]?.image,
+      fabricId: defaultFabric.id,
+      fabricName: defaultFabric.name,
     }
 
     addItem(forCart, {
       quantity: qty,
-      color: selectedColor?.arabicName || selectedColor?.name,
-      size: selectedSize,
+      color: selectedColor?.name || null,
+      size: selectedSize || null,
+      fabricId: defaultFabric.id,
     })
 
     navigate('/cart')
   }
 
+  if (loading) {
+    return <LoadingSpinner />
+  }
+
+  if (!product) {
+    return (
+      <section dir="rtl">
+        <EmptyState
+          title="المنتج غير موجود"
+          description="معلش، المنتج ده مش متاح حاليًا."
+          actionLabel="الرجوع للمنتجات"
+          onAction={() => navigate('/products')}
+        />
+      </section>
+    )
+  }
+
+  const images = product.colors?.length
+    ? product.colors
+    : product.image
+      ? [{ image: product.image, name: 'Default', hex: '#d6d3d1' }]
+      : []
+
+  const minPrice = Math.min(
+    ...PRODUCT_FABRICS.map((fabric) => fabric.price)
+  )
+
+  const maxPrice = Math.max(
+    ...PRODUCT_FABRICS.map((fabric) => fabric.price)
+  )
+
+  const currentImage =
+    selectedColor?.image || images[0]?.image || product.image
+
   return (
-    <div className="py-10">
-      <div className="container mx-auto grid gap-10 px-6 md:grid-cols-2">
-
+    <section className="container mx-auto px-4 py-8" dir="rtl">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <div>
-          <motion.img
-            key={selectedColor?.image}
-            src={selectedColor?.image}
-            alt={product.name || product.arabicName}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.35 }}
-            className="h-[550px] w-full rounded-3xl object-cover"
-          />
-
-          <div className="mt-4 flex gap-3">
-            {product.colors?.map((color) => (
-              <button
-                key={color.name}
-                type="button"
-                onClick={() => setSelectedColor(color)}
-                className={`h-16 w-16 overflow-hidden rounded-xl border transition ${
-                  selectedColor?.name === color.name ? 'ring-2 ring-[#bea642]' : 'border-gray-200'
-                }`}
-              >
-                <img src={color.image} alt={color.name} className="h-full w-full object-cover" />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="text-right">
-          <h1 className="text-4xl font-bold text-[#4a5225]">{product.arabicName}</h1>
-
-          <p className="mt-5 leading-8 text-gray-600">{product.description}</p>
-
-          <div className="mt-5 text-3xl font-bold text-[#bea642]">
-            {product.discountPrice ? (
-              <>
-                {formatPrice(product.discountPrice, product.currency || 'EGP')}
-              </>
-            ) : product.price && product.price > 0 ? (
-              <>
-                {formatPrice(product.price, product.currency || 'EGP')}
-              </>
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="overflow-hidden rounded-2xl bg-gray-100"
+          >
+            {currentImage ? (
+              <img
+                src={currentImage}
+                alt={product.name || product.arabicName}
+                className="aspect-square w-full object-cover"
+              />
             ) : (
-              <span className="text-lg text-gray-500">سعر عند الطلب</span>
-            )}
-          </div>
-
-          <div className="mt-8">
-            <p className="mb-3 font-semibold text-[#4a5225]">اللون</p>
-
-            <div className="flex justify-end gap-3">
-              {product.colors?.map((color) => {
-                const colorHex = (color.hex || '').toLowerCase()
-                const isWhite = colorHex === '#fff' || colorHex === '#ffffff' || colorHex === 'white'
-
-                return (
-                  <button
-                    key={color.name}
-                    type="button"
-                    title={color.arabicName || color.name}
-                    aria-label={color.arabicName || color.name}
-                    onClick={() => setSelectedColor(color)}
-                    className={`h-10 w-10 rounded-full border-4 transition-all ${
-                      selectedColor?.name === color.name ? 'scale-110 border-[#bea642] shadow-md' : 'border-gray-200 hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: color.hex, borderColor: isWhite ? '#d1d5db' : undefined }}
-                  />
-                )
-              })}
-            </div>
-          </div>
-
-          {product.sizes?.length > 0 && (
-            <div className="mt-8">
-              <p className="mb-3 font-semibold text-[#4a5225]">المقاس</p>
-
-              <div className="flex justify-end gap-2">
-                {product.sizes?.map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => setSelectedSize(size)}
-                    className={`rounded-lg border px-5 py-2 transition ${
-                      selectedSize === size ? 'border-[#bea642] bg-[#bea642] text-white' : 'border-[#e8e2d3] hover:border-[#bea642]'
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
+              <div className="flex aspect-square items-center justify-center text-gray-400">
+                لا توجد صورة للمنتج
               </div>
+            )}
+          </motion.div>
+
+          {images.length > 1 && (
+            <div className="mt-4 flex flex-wrap gap-3">
+              {images.map((color, index) => (
+                <button
+                  key={`${color.name}-${index}`}
+                  type="button"
+                  onClick={() => setSelectedColor(color)}
+                  className={`h-20 w-20 overflow-hidden rounded-xl border-2 transition ${
+                    selectedColor?.name === color.name
+                      ? 'border-black'
+                      : 'border-transparent'
+                  }`}
+                  aria-label={`عرض لون ${color.arabicName || color.name}`}
+                >
+                  <img
+                    src={color.image}
+                    alt={color.arabicName || color.name}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
             </div>
           )}
+        </div>
 
-          <div className="mt-8 flex items-center justify-end gap-4">
-            <QuantitySelector value={qty} onChange={setQty} />
+        <div className="flex flex-col">
+          <motion.div
+            initial={{ opacity: 0, x: 15 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
+            <h1 className="mb-3 text-2xl font-bold text-gray-900 md:text-3xl">
+              {product.arabicName || product.name}
+            </h1>
 
-            <button type="button" onClick={handleAdd} className="rounded-full bg-[#4a5225] px-8 py-3 font-bold text-white transition hover:bg-[#bea642]">
-              أضف للسلة
+            {product.description && (
+              <p className="mb-5 leading-8 text-gray-600">
+                {product.description}
+              </p>
+            )}
+
+            <div className="mb-7">
+              <p className="text-xl font-bold text-gray-900">
+                من {formatPrice(minPrice)} إلى {formatPrice(maxPrice)}
+              </p>
+
+              <p className="mt-1 text-sm text-gray-500">
+                السعر النهائي حسب نوع القماش اللي هتختاره في السلة
+              </p>
+            </div>
+
+            {images.length > 0 && (
+              <div className="mb-6">
+                <h2 className="mb-3 font-semibold text-gray-900">
+                  اللون
+                  {selectedColor?.arabicName || selectedColor?.name
+                    ? `: ${selectedColor.arabicName || selectedColor.name}`
+                    : ''}
+                </h2>
+
+                <div className="flex flex-wrap gap-3">
+                  {images.map((color, index) => (
+                    <button
+                      key={`${color.name}-${index}`}
+                      type="button"
+                      onClick={() => setSelectedColor(color)}
+                      className={`h-10 w-10 rounded-full border-2 transition ${
+                        selectedColor?.name === color.name
+                          ? 'border-black ring-2 ring-gray-300 ring-offset-2'
+                          : 'border-gray-300'
+                      }`}
+                      style={{
+                        backgroundColor: color.hex || '#d6d3d1',
+                      }}
+                      title={color.arabicName || color.name}
+                      aria-label={color.arabicName || color.name}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {product.sizes?.length > 0 && (
+              <div className="mb-6">
+                <h2 className="mb-3 font-semibold text-gray-900">
+                  المقاس
+                </h2>
+
+                <div className="flex flex-wrap gap-2">
+                  {product.sizes.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setSelectedSize(size)}
+                      className={`min-w-12 rounded-lg border px-4 py-2 transition ${
+                        selectedSize === size
+                          ? 'border-black bg-black text-white'
+                          : 'border-gray-300 bg-white text-gray-800 hover:border-black'
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="mb-7">
+              <h2 className="mb-3 font-semibold text-gray-900">
+                الكمية
+              </h2>
+
+              <QuantitySelector
+                value={qty}
+                onChange={setQty}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              className="w-full rounded-xl bg-black px-6 py-4 font-bold text-white transition hover:bg-gray-800"
+            >
+              أضف إلى السلة
             </button>
-          </div>
+
+            <p className="mt-3 text-center text-sm text-gray-500">
+              هتقدر تختار نوع القماش وتحدد سعره من صفحة السلة
+            </p>
+          </motion.div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

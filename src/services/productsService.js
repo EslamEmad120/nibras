@@ -1,25 +1,22 @@
 import { collection, getDocs, query, orderBy } from 'firebase/firestore'
 import { db } from '../firebase/firebase'
 import sampleProducts from '../data/sampleProducts'
-import { PRODUCT_METADATA } from '../data/productMetadata'
+import { PRODUCT_METADATA, PRODUCT_FABRICS } from '../data/productMetadata'
 import { getImageGroups } from '../utils/imageMapper'
 
 function colorNameToHex(name) {
-  if (!name) return '#cccccc'
-  const n = name.toLowerCase()
-  const map = {
-    black: '#000000',
-    white: '#ffffff',
-    blue: '#1e40af',
-    red: '#ef4444',
-    green: '#10b981',
-    gray: '#9ca3af',
-    grey: '#9ca3af',
-    yellow: '#FFD700',
-    brown: '#8b5e3c',
+  const colors = {
+    Default: '#d6d3d1',
+    Black: '#171717',
+    White: '#ffffff',
+    Red: '#dc2626',
+    Blue: '#2563eb',
+    Green: '#16a34a',
+    Gray: '#6b7280',
+    Brown: '#92400e',
   }
-  for (const k of Object.keys(map)) if (n.includes(k)) return map[k]
-  return '#cccccc'
+
+  return colors[name] || '#d6d3d1'
 }
 
 function filterAndMapProducts(products) {
@@ -28,10 +25,12 @@ function filterAndMapProducts(products) {
 
   const catalog = keys.map((key) => {
     const images = groups[key]
-    const keyMatch = products.find((p) => {
-      if (!p) return false
-      return (p.id || '').toLowerCase().includes(key.toLowerCase())
-    })
+
+    const keyMatch = products.find(
+      (product) =>
+        product &&
+        String(product.id || '').toLowerCase() === key.toLowerCase()
+    )
 
     const colors = images.map((img) => ({
       name: img.color,
@@ -41,14 +40,17 @@ function filterAndMapProducts(products) {
     }))
 
     const metadataOverride = PRODUCT_METADATA[key] || {}
+    const isKidsProduct = key.startsWith('kids-')
+
     const baseProduct = keyMatch || {
-      id: `img-${key}`,
-      name: key,
-      arabicName: key,
+      id: key,
+      name: isKidsProduct ? 'قطعة أطفال من نبراس' : `منتج ${key}`,
+      arabicName: isKidsProduct ? 'قطعة أطفال' : `منتج ${key}`,
       description: '',
-      price: 300,
+      price: 600,
       discountPrice: null,
-      category: 'T-Shirts',
+      category: isKidsProduct ? 'أطفال' : 'T-Shirts',
+      collection: isKidsProduct ? 'kids' : 'men',
       sizes: [],
       stock: 0,
       featured: false,
@@ -60,8 +62,19 @@ function filterAndMapProducts(products) {
     return {
       ...baseProduct,
       ...metadataOverride,
+      id: key,
+      price: 600,
+      discountPrice: null,
+      fabrics: PRODUCT_FABRICS,
+      collection:
+        metadataOverride.collection ||
+        baseProduct.collection ||
+        (isKidsProduct ? 'kids' : 'men'),
       colors,
-      currency: metadataOverride.currency || baseProduct.currency || 'EGP',
+      currency:
+        metadataOverride.currency ||
+        baseProduct.currency ||
+        'EGP',
     }
   })
 
@@ -71,30 +84,39 @@ function filterAndMapProducts(products) {
 const PRODUCTS_COLLECTION = 'products'
 
 export async function fetchProducts() {
-  // If Firestore was not initialized (missing env/config), fall back to sampleProducts.
   if (!db) {
-    // Avoid attempting to call collection() with an invalid db reference which causes
-    // FirebaseError: Expected first argument to collection() to be a CollectionReference...
     return filterAndMapProducts(sampleProducts)
   }
 
   try {
-    const q = query(collection(db, PRODUCTS_COLLECTION), orderBy('createdAt', 'desc'))
+    const q = query(
+      collection(db, PRODUCTS_COLLECTION),
+      orderBy('createdAt', 'desc')
+    )
+
     const snap = await getDocs(q)
+
     if (snap.empty) {
       return filterAndMapProducts(sampleProducts)
     }
 
     const products = []
-    snap.forEach((doc) => products.push({ id: doc.id, ...doc.data() }))
+
+    snap.forEach((doc) => {
+      products.push({
+        id: doc.id,
+        ...doc.data(),
+      })
+    })
+
     return filterAndMapProducts(products)
-  } catch (e) {
-    console.warn('fetchProducts', e)
+  } catch (error) {
+    console.warn('fetchProducts', error)
     return filterAndMapProducts(sampleProducts)
   }
 }
 
 export async function getProductById(id) {
   const products = await fetchProducts()
-  return products.find((p) => p.id === id) || null
+  return products.find((product) => product.id === id) || null
 }

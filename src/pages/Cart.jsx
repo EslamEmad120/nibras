@@ -1,13 +1,26 @@
 import { useNavigate } from 'react-router-dom'
+
 import { useCart } from '../context/CartContext'
+import { PRODUCT_FABRICS } from '../data/productMetadata'
+
 import QuantitySelector from '../components/QuantitySelector'
 import EmptyState from '../components/EmptyState'
-import { formatPrice } from '../utils/formatters'
+
+function formatPrice(price, currency = 'EGP') {
+  return new Intl.NumberFormat('ar-EG', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 0,
+  }).format(price || 0)
+}
 
 export default function Cart() {
+  const navigate = useNavigate()
+
   const {
     items,
     updateQuantity,
+    updateFabric,
     removeItem,
     clearCart,
     subtotal,
@@ -15,153 +28,246 @@ export default function Cart() {
     total,
   } = useCart()
 
-  const navigate = useNavigate()
-
   if (!items.length) {
     return (
-      <div className="min-h-screen bg-[#faf8f2] py-20">
+      <section className="container mx-auto px-4 py-12" dir="rtl">
         <EmptyState
-          title="السلة فارغة"
-          description="أضف بعض المنتجات لتبدأ التسوق"
+          title="السلة فاضية"
+          description="لسه مفيش منتجات في السلة. اختار المنتجات اللي تعجبك وارجع هنا."
+          actionLabel="تصفح المنتجات"
+          onAction={() => navigate('/products')}
         />
-      </div>
+      </section>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#faf8f2] pt-16 pb-24">
-      <div className="mx-auto max-w-7xl px-6">
+    <section className="container mx-auto max-w-5xl px-4 py-8" dir="rtl">
+      <h1 className="mb-8 text-2xl font-bold text-gray-900">
+        سلة التسوق
+      </h1>
 
-        {/* العنوان */}
-        <div className="mb-12">
-          <h1 className="text-4xl font-bold text-[#4a5225]">
-            سلة التسوق
-          </h1>
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          {items.map((item) => {
+            const fabricId = item.fabricId || 'milton'
 
-          <p className="mt-3 text-gray-500">
-            لديك {items.length} منتج في السلة
-          </p>
-        </div>
+            const selectedFabric =
+              PRODUCT_FABRICS.find((fabric) => fabric.id === fabricId) ||
+              PRODUCT_FABRICS.find((fabric) => fabric.id === 'milton') ||
+              PRODUCT_FABRICS[0]
 
-        <div className="grid gap-10 lg:grid-cols-[2fr_1fr]">
+            const itemImage =
+              item.selectedImage ||
+              item.colors?.find((color) => color.name === item.color)?.image ||
+              item.image
 
-          {/* المنتجات */}
-          <div className="space-y-6">
-            {items.map((item) => (
-              <div
-                key={`${item.id}-${item.color}-${item.size}`}
-                className="rounded-3xl border border-[#ebe5d6] bg-white p-6 shadow-sm"
+            return (
+              <article
+                key={`${item.id}-${item.color || ''}-${item.size || ''}-${fabricId}`}
+                className="rounded-2xl border border-gray-200 bg-white p-4"
               >
-                <div className="flex gap-5">
-
-                  <img
-                    src={
-                      item.selectedImage ||
-                      item.image ||
-                      item.images?.[0] ||
-                      item.colors?.[0]?.image
-                    }
-                    alt={item.name}
-                    className="h-32 w-28 rounded-2xl object-cover"
-                  />
-
-                  <div className="flex flex-1 flex-col justify-between">
-
-                    <div>
-                      <h3 className="text-xl font-bold text-[#4a5225]">
-                        {item.arabicName || item.name}
-                      </h3>
-
-                      <p className="mt-3 text-gray-500">
-                        اللون: {item.color || '-'}
-                      </p>
-
-                      <p className="mt-1 text-gray-500">
-                        المقاس: {item.size || '-'}
-                      </p>
-                    </div>
-
-                    <div className="mt-6 flex items-center justify-between">
-                      <QuantitySelector
-                        value={item.quantity}
-                        onChange={(v) =>
-  updateQuantity(
-    item.id,
-    item.color,
-    item.size,
-    v
-  )
-}
+                <div className="flex gap-4">
+                  <div className="h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-gray-100">
+                    {itemImage ? (
+                      <img
+                        src={itemImage}
+                        alt={item.name || item.arabicName}
+                        className="h-full w-full object-cover"
                       />
-
-                      <button
-                        onClick={() =>
-  removeItem(
-    item.id,
-    item.color,
-    item.size
-  )
-}
-                        className="text-red-500 transition hover:text-red-700"
-                      >
-                        حذف
-                      </button>
-                    </div>
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-xs text-gray-400">
+                        لا توجد صورة
+                      </div>
+                    )}
                   </div>
 
-                  <div className="text-left">
-                    <p className="text-2xl font-bold text-[#4a5225]">
-                      {formatPrice((item.discountPrice || item.price) * item.quantity, item.currency || 'EGP')}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-bold text-gray-900">
+                      {item.name || item.arabicName}
+                    </h2>
+
+                    {item.color && (
+                      <p className="mt-1 text-sm text-gray-500">
+                        اللون: {item.color}
+                      </p>
+                    )}
+
+                    {item.size && (
+                      <p className="mt-1 text-sm text-gray-500">
+                        المقاس: {item.size}
+                      </p>
+                    )}
+
+                    <p className="mt-2 font-bold text-gray-900">
+                      {formatPrice(selectedFabric.price)}
                     </p>
                   </div>
 
+                  <button
+                    type="button"
+                    onClick={() =>
+                      removeItem(
+                        item.id,
+                        item.color,
+                        item.size,
+                        fabricId
+                      )
+                    }
+                    className="h-fit text-sm text-red-600 hover:text-red-800"
+                  >
+                    حذف
+                  </button>
                 </div>
-              </div>
-            ))}
-          </div>
 
-          {/* ملخص الطلب */}
-          <div className="h-fit rounded-3xl border border-[#ebe5d6] bg-white p-6 shadow-sm">
-            <h2 className="mb-8 text-2xl font-bold text-[#4a5225]">
-              ملخص الطلب
-            </h2>
+                <div className="mt-5 border-t border-gray-100 pt-4">
+                  <h3 className="mb-3 text-sm font-bold text-gray-800">
+                    اختار نوع القماش
+                  </h3>
 
-            <div className="space-y-5 text-gray-600">
-              <div className="flex justify-between">
-                <span>المجموع الفرعي</span>
-                <span>{formatPrice(subtotal, 'EGP')}</span>
-              </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {PRODUCT_FABRICS.map((fabric) => {
+                      const isSelected = fabric.id === fabricId
 
-              <div className="flex justify-between">
-                <span>الشحن</span>
-                <span>{formatPrice(delivery, 'EGP')}</span>
-              </div>
+                      return (
+                        <button
+                          key={fabric.id}
+                          type="button"
+                          onClick={() =>
+                            updateFabric(
+                              item.id,
+                              item.color,
+                              item.size,
+                              fabricId,
+                              fabric.id
+                            )
+                          }
+                          className={`flex items-center justify-between rounded-xl border p-3 text-right transition ${
+                            isSelected
+                              ? 'border-black bg-gray-50 ring-1 ring-black'
+                              : 'border-gray-200 hover:border-gray-400'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                isSelected
+                                  ? 'border-black'
+                                  : 'border-gray-400'
+                              }`}
+                            >
+                              {isSelected && (
+                                <span className="h-2 w-2 rounded-full bg-black" />
+                              )}
+                            </span>
 
-              <hr />
+                            <span className="text-sm font-semibold text-gray-800">
+                              {fabric.name}
+                            </span>
+                          </span>
 
-              <div className="flex justify-between text-xl font-bold text-[#4a5225]">
-                <span>الإجمالي</span>
-                <span>{formatPrice(total, 'EGP')}</span>
-              </div>
+                          <span className="text-sm font-bold text-gray-900">
+                            {formatPrice(fabric.price)}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-4">
+                  <div>
+                    <p className="mb-2 text-xs text-gray-500">الكمية</p>
+
+                    <QuantitySelector
+                      value={item.quantity}
+                      onChange={(value) =>
+                        updateQuantity(
+                          item.id,
+                          item.color,
+                          item.size,
+                          value,
+                          fabricId
+                        )
+                      }
+                    />
+                  </div>
+
+                  <div className="text-left">
+                    <p className="text-xs text-gray-500">
+                      إجمالي المنتج
+                    </p>
+
+                    <p className="mt-1 font-bold text-gray-900">
+                      {formatPrice(
+                        selectedFabric.price * item.quantity
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+
+          <button
+            type="button"
+            onClick={clearCart}
+            className="text-sm font-semibold text-red-600 hover:text-red-800"
+          >
+            إفراغ السلة
+          </button>
+        </div>
+
+        <aside className="rounded-2xl border border-gray-200 bg-white p-5">
+          <h2 className="mb-5 text-lg font-bold text-gray-900">
+            ملخص الطلب
+          </h2>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-gray-600">إجمالي المنتجات</span>
+              <span className="font-semibold text-gray-900">
+                {formatPrice(subtotal)}
+              </span>
             </div>
 
-            <button
-              onClick={() => navigate('/checkout')}
-              className="mt-8 w-full rounded-full bg-[#4a5225] py-4 font-semibold text-white transition hover:bg-[#bea642]"
-            >
-              إكمال الطلب
-            </button>
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-gray-600">التوصيل</span>
+              <span className="font-semibold text-gray-900">
+                {formatPrice(delivery)}
+              </span>
+            </div>
 
-            <button
-              onClick={clearCart}
-              className="mt-4 w-full rounded-full border border-[#bea642] py-4 font-semibold text-[#4a5225] transition hover:bg-[#bea642] hover:text-white"
-            >
-              تفريغ السلة
-            </button>
+            <div className="border-t border-gray-200 pt-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-bold text-gray-900">
+                  الإجمالي
+                </span>
+
+                <span className="text-xl font-bold text-gray-900">
+                  {formatPrice(total)}
+                </span>
+              </div>
+            </div>
           </div>
 
-        </div>
+          <button
+            type="button"
+            onClick={() => navigate('/checkout')}
+            className="mt-6 w-full rounded-xl bg-black px-5 py-4 font-bold text-white transition hover:bg-gray-800"
+          >
+            إتمام الطلب
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/products')}
+            className="mt-3 w-full rounded-xl border border-gray-300 px-5 py-3 font-semibold text-gray-800 transition hover:bg-gray-50"
+          >
+            متابعة التسوق
+          </button>
+        </aside>
       </div>
-    </div>
+    </section>
   )
 }
