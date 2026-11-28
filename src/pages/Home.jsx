@@ -278,7 +278,7 @@ export default function Home() {
 
             <div>
               <img
-                src="https://images.unsplash.com/photo-1617113930975-f9c7243ae527?auto=format&fit=crop&w=1400&q=80"
+                src="https://res.cloudinary.com/dillnn4li/image/upload/v1795904717/WhatsApp_Image_2026-11-29_at_12.24.35_AM_f5f919.jpg"
                 alt="Business Man"
                 className="rounded-[40px] shadow-lg"
               />
