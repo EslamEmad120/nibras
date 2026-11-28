@@ -35,7 +35,7 @@ export default function About() {
         <div className="mt-20 grid items-center gap-12 lg:grid-cols-2">
           <div className="mx-auto w-full max-w-xl lg:max-w-none">
             <img
-              src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=1200&q=80"
+              src="https://res.cloudinary.com/dillnn4li/image/upload/v1795903959/WhatsApp_Image_2026-11-29_at_12.12.24_AM_io2uxb.jpg"
               alt="Nebras"
               className="h-[420px] w-full rounded-[40px] object-cover shadow-[0_20px_50px_rgba(0,0,0,0.08)] sm:h-[500px]"
             />
@@ -122,7 +122,7 @@ export default function About() {
         {/* Quote */}
         <div className="mt-20 rounded-[40px] border border-[#ece5d3] bg-white p-8 text-center shadow-sm sm:p-10 lg:p-12">
           <h2 className="text-2xl font-bold leading-relaxed text-[#4a5225] sm:text-3xl">
-            "الأناقة ليست في كثرة التفاصيل، بل في اختيار التفاصيل الصحيحة."
+            "الأناقة ليست في كثرة التفاصيل، بل في اختيار التفاصيل الصحيحة"
           </h2>
 
           <p className="mt-6 text-base text-gray-500 sm:text-lg">

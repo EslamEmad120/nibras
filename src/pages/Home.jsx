@@ -317,7 +317,7 @@ export default function Home() {
 
       {/* CTA */}
       <section className="py-24">
-        <div className="mx-auto max-w-6xl px-6">
+        <div className="mx-auto max-w-6xl px-6 ">
 
           <div className="rounded-[40px] bg-[#4a5225] px-8 py-20 text-center text-white">
 
@@ -329,10 +329,12 @@ export default function Home() {
               جاهز لتجربة نبراس؟
             </h2>
 
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-9 text-white/80">
-              اكتشف تشكيلتنا الجديدة واستمتع بتجربة تسوق
-              مصممة خصيصًا للرجل العصري.
-            </p>
+            <div className="mt-6 flex w-full justify-center">
+  <p className="max-w-2xl text-center text-lg leading-9 text-white">
+    اكتشف تشكيلتنا الجديدة واستمتع بتجربة تسوق
+    مصممة خصيصًا للرجل العصري.
+  </p>
+</div>
 
             <Link
               to="/shop"

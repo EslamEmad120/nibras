@@ -5,6 +5,7 @@ import {
   FiFacebook,
   FiMessageCircle,
 } from 'react-icons/fi'
+import { SiTiktok } from 'react-icons/si'
 
 import { setTitle } from '../utils/seo'
 import { BRAND } from '../config/config'
@@ -27,8 +28,7 @@ export default function Contact() {
       icon: FiMessageCircle,
       iconClass:
         'bg-[#4a5225]/10 text-[#4a5225] group-hover:bg-[#4a5225] group-hover:text-white',
-      buttonClass:
-        'bg-[#4a5225] text-white hover:bg-[#bea642]',
+      buttonClass: 'bg-[#4a5225] text-white hover:bg-[#bea642]',
       buttonIcon: FiPhone,
       buttonText: 'تواصل الآن',
     },
@@ -45,11 +45,22 @@ export default function Contact() {
       buttonText: 'زيارة الحساب',
     },
     {
+      title: 'تيك توك',
+      description: 'شاهد أحدث الفيديوهات والتصميمات وكل جديد من نبراس.',
+      href: 'https://www.tiktok.com/@nibra086',
+      icon: SiTiktok,
+      iconClass:
+        'bg-black/5 text-black group-hover:bg-black group-hover:text-white',
+      buttonClass:
+        'border border-black bg-white text-black hover:bg-black hover:text-white',
+      buttonIcon: SiTiktok,
+      buttonText: 'تابعنا على تيك توك',
+    },
+    {
       title: 'فيسبوك',
       description:
         'تواصل معنا عبر صفحتنا الرسمية واطلع على آخر التحديثات.',
-      href:
-        'https://www.facebook.com/profile.php?id=100068952963120',
+      href: 'https://www.facebook.com/profile.php?id=100068952963120',
       icon: FiFacebook,
       iconClass:
         'bg-[#4a5225]/10 text-[#4a5225] group-hover:bg-[#4a5225] group-hover:text-white',
@@ -70,7 +81,6 @@ export default function Contact() {
         {/* HERO */}
         <section className="w-full text-center">
           <div className="mx-auto flex w-full max-w-3xl flex-col items-center text-center">
-
             <span className="inline-flex items-center justify-center rounded-full bg-[#bea642]/10 px-5 py-2 text-center text-sm font-semibold text-[#bea642]">
               Contact Nebras
             </span>
@@ -83,13 +93,12 @@ export default function Contact() {
               فريق نبراس جاهز لمساعدتك في أي استفسار يتعلق بالطلبات،
               المقاسات، الشحن أو المنتجات الجديدة.
             </p>
-
           </div>
         </section>
 
         {/* CONTACT CARDS */}
         <section className="w-full">
-          <div className="mx-auto mt-16 grid w-full max-w-6xl grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mx-auto mt-16 grid w-full max-w-6xl grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-4">
             {contactCards.map(
               ({
                 title,
@@ -141,7 +150,6 @@ export default function Contact() {
         {/* BOTTOM CTA */}
         <section className="w-full">
           <div className="mx-auto mt-20 flex w-full max-w-5xl flex-col items-center rounded-[36px] border border-[#e9e1d2] bg-white p-8 text-center shadow-sm sm:p-10 lg:p-14">
-
             {/* Icon */}
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#bea642]/10 text-[#bea642]">
               <FiMessageCircle size={28} />
@@ -168,7 +176,6 @@ export default function Contact() {
               <FiMessageCircle size={18} />
               <span>ابدأ المحادثة الآن</span>
             </a>
-
           </div>
         </section>
 
