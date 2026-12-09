@@ -15,9 +15,10 @@ const collections = [
   {
     id: 'women',
     title: 'الكوليكشن الحريمي',
-    subtitle: 'قريبًا — تشكيلتنا النسائية',
+    subtitle: 'اكتشفي أحدث قطع نبراس الحريمي',
     icon: '👗',
-    available: false,
+    available: true,
+    link: '/shop?collection=women',
   },
   {
     id: 'kids',
@@ -40,7 +41,6 @@ export default function Collections() {
       className="min-h-screen bg-[#faf8f2] px-6 py-20"
     >
       <div className="mx-auto max-w-7xl">
-
         <header className="mb-16 text-center">
           <span className="text-sm font-semibold uppercase tracking-[0.3em] text-[#bea642]">
             NEBRAS COLLECTIONS
@@ -73,22 +73,15 @@ export default function Collections() {
                 {item.subtitle}
               </p>
 
-              {item.available ? (
-                <Link
-                  to={item.link}
-                  className="mt-8 rounded-full bg-[#4a5225] px-9 py-3.5 font-semibold text-white transition hover:bg-[#bea642]"
-                >
-                  استكشف الكوليكشن
-                </Link>
-              ) : (
-                <span className="mt-8 rounded-full bg-gray-100 px-9 py-3.5 font-semibold text-gray-400">
-                  قريبًا
-                </span>
-              )}
+              <Link
+                to={item.link}
+                className="mt-8 rounded-full bg-[#4a5225] px-9 py-3.5 font-semibold text-white transition hover:bg-[#bea642]"
+              >
+                استكشف الكوليكشن
+              </Link>
             </article>
           ))}
         </div>
-
       </div>
     </main>
   );

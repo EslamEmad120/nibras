@@ -106,8 +106,16 @@ export default function Products() {
     : isKidsCollection
       ? 'اكتشف أولى قطع كوليكشن الأطفال من نبراس.'
       : isWomenCollection
-        ? 'الكوليكشن الحريمي من نبراس قريبًا.'
+        ? 'اكتشفي كوليكشن الحريمي من نبراس، واختاري التصميم اللي يعبر عن ذوقك.'
         : 'اكتشف تشكيلتنا واختار القطع اللي تناسب ذوقك.'
+
+  const sectionTitle = isMenCollection
+    ? 'قطع الكوليكشن الرجالي'
+    : isKidsCollection
+      ? 'قطع كوليكشن الأطفال'
+      : isWomenCollection
+        ? 'قطع الكوليكشن الحريمي'
+        : 'جميع المنتجات'
 
   return (
     <main
@@ -115,7 +123,6 @@ export default function Products() {
       className="min-h-screen bg-[#faf8f2] py-14 text-center"
     >
       <div className="mx-auto max-w-7xl px-6">
-
         <header className="mb-12 flex w-full flex-col items-center text-center">
           <span className="text-sm font-semibold tracking-[0.3em] text-[#bea642]">
             NEBRAS COLLECTION
@@ -132,28 +139,26 @@ export default function Products() {
           <div className="mx-auto mt-7 h-1 w-20 rounded-full bg-[#bea642]" />
         </header>
 
-        {!isWomenCollection && (
-          <div className="mx-auto mb-10 max-w-2xl">
-            <div className="relative">
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="ابحث عن منتج أو لون..."
-                className="w-full rounded-2xl border border-[#e8e2d3] bg-white p-4 text-center outline-none transition focus:border-[#bea642]"
-              />
+        <div className="mx-auto mb-10 max-w-2xl">
+          <div className="relative">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="ابحث عن منتج أو لون..."
+              className="w-full rounded-2xl border border-[#e8e2d3] bg-white p-4 text-center outline-none transition focus:border-[#bea642]"
+            />
 
-              {q && (
-                <button
-                  onClick={() => setQ('')}
-                  className="absolute inset-y-0 left-4 flex items-center justify-center rounded-full p-2 text-gray-500"
-                  aria-label="مسح البحث"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
+            {q && (
+              <button
+                onClick={() => setQ('')}
+                className="absolute inset-y-0 left-4 flex items-center justify-center rounded-full p-2 text-gray-500"
+                aria-label="مسح البحث"
+              >
+                ✕
+              </button>
+            )}
           </div>
-        )}
+        </div>
 
         {loading ? (
           <div className="py-20 text-center text-gray-500">
@@ -163,11 +168,7 @@ export default function Products() {
           <>
             <div className="mb-6 text-center">
               <h2 className="text-xl font-bold text-[#4a5225]">
-                {isMenCollection
-                  ? 'قطع الكوليكشن الرجالي'
-                  : isKidsCollection
-                    ? 'قطع كوليكشن الأطفال'
-                    : 'جميع المنتجات'}
+                {sectionTitle}
               </h2>
 
               <span className="mt-2 block text-sm text-gray-500">
@@ -186,11 +187,9 @@ export default function Products() {
           </>
         ) : (
           <div className="py-20 text-center text-gray-500">
-            {isWomenCollection
-              ? 'الكوليكشن الحريمي قريبًا.'
-              : q
-                ? 'مفيش منتجات مطابقة لبحثك حاليًا.'
-                : 'قريبًا هنضيف منتجات جديدة.'}
+            {q
+              ? 'مفيش منتجات مطابقة لبحثك حاليًا.'
+              : 'قريبًا هنضيف منتجات جديدة.'}
           </div>
         )}
       </div>

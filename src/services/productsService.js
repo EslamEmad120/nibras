@@ -1,3 +1,4 @@
+
 import { collection, getDocs, query, orderBy } from 'firebase/firestore'
 import { db } from '../firebase/firebase'
 import sampleProducts from '../data/sampleProducts'
@@ -23,7 +24,7 @@ function filterAndMapProducts(products) {
   const groups = getImageGroups()
   const keys = Object.keys(groups)
 
-  const catalog = keys.map((key) => {
+  return keys.map((key) => {
     const images = groups[key]
 
     const keyMatch = products.find(
@@ -40,17 +41,22 @@ function filterAndMapProducts(products) {
     }))
 
     const metadataOverride = PRODUCT_METADATA[key] || {}
-    const isKidsProduct = key.startsWith('kids-')
+
+    const inferredCollection = key.startsWith('kids-')
+      ? 'kids'
+      : key.startsWith('women-')
+        ? 'women'
+        : 'men'
 
     const baseProduct = keyMatch || {
       id: key,
-      name: isKidsProduct ? 'قطعة أطفال من نبراس' : `منتج ${key}`,
-      arabicName: isKidsProduct ? 'قطعة أطفال' : `منتج ${key}`,
+      name: `منتج ${key}`,
+      arabicName: metadataOverride.arabicName || `منتج ${key}`,
       description: '',
       price: 600,
       discountPrice: null,
-      category: isKidsProduct ? 'أطفال' : 'T-Shirts',
-      collection: isKidsProduct ? 'kids' : 'men',
+      category: metadataOverride.category || 'T-Shirts',
+      collection: inferredCollection,
       sizes: [],
       stock: 0,
       featured: false,
@@ -69,16 +75,15 @@ function filterAndMapProducts(products) {
       collection:
         metadataOverride.collection ||
         baseProduct.collection ||
-        (isKidsProduct ? 'kids' : 'men'),
+        inferredCollection,
       colors,
+      images: colors.map((color) => color.image),
       currency:
         metadataOverride.currency ||
         baseProduct.currency ||
         'EGP',
     }
   })
-
-  return catalog
 }
 
 const PRODUCTS_COLLECTION = 'products'

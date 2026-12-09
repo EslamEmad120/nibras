@@ -1,10 +1,16 @@
+
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { getProductById } from '../services/productsService'
 import { useCart } from '../context/CartContext'
-import { PRODUCT_FABRICS } from '../data/productMetadata'
+import {
+  PRODUCT_FABRICS,
+  PRODUCT_METADATA,
+  getAvailableFabrics,
+  getFabricPrice,
+} from '../data/productMetadata'
 
 import QuantitySelector from '../components/QuantitySelector'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -71,33 +77,6 @@ export default function ProductDetails() {
     }
   }, [id])
 
-  function handleAddToCart() {
-    if (!product) return
-
-    const defaultFabric =
-      PRODUCT_FABRICS.find((fabric) => fabric.id === 'milton') ||
-      PRODUCT_FABRICS[0]
-
-    const forCart = {
-      ...product,
-      price: defaultFabric.price,
-      discountPrice: null,
-      currency: product.currency || 'EGP',
-      selectedImage: selectedColor?.image || product.colors?.[0]?.image,
-      fabricId: defaultFabric.id,
-      fabricName: defaultFabric.name,
-    }
-
-    addItem(forCart, {
-      quantity: qty,
-      color: selectedColor?.name || null,
-      size: selectedSize || null,
-      fabricId: defaultFabric.id,
-    })
-
-    navigate('/cart')
-  }
-
   if (loading) {
     return <LoadingSpinner />
   }
@@ -115,19 +94,60 @@ export default function ProductDetails() {
     )
   }
 
+  const metadata = PRODUCT_METADATA[product.id]
+
+  const collection =
+    product.collection ||
+    metadata?.collection ||
+    'men'
+
+  const availableFabrics = getAvailableFabrics(collection)
+
+  const prices = availableFabrics.map((fabric) =>
+    getFabricPrice(fabric.id, collection)
+  )
+
+  const minPrice = Math.min(...prices)
+  const maxPrice = Math.max(...prices)
+
+  function handleAddToCart() {
+    const defaultFabric =
+      PRODUCT_FABRICS.find((fabric) => fabric.id === 'milton')
+
+    const fabricPrice = getFabricPrice(
+      defaultFabric.id,
+      collection
+    )
+
+    const forCart = {
+      ...product,
+      collection,
+      price: fabricPrice,
+      discountPrice: null,
+      currency: product.currency || 'EGP',
+      selectedImage:
+        selectedColor?.image ||
+        product.colors?.[0]?.image ||
+        product.image,
+      fabricId: defaultFabric.id,
+      fabricName: defaultFabric.name,
+    }
+
+    addItem(forCart, {
+      quantity: qty,
+      color: selectedColor?.name || null,
+      size: selectedSize || null,
+      fabricId: defaultFabric.id,
+    })
+
+    navigate('/cart')
+  }
+
   const images = product.colors?.length
     ? product.colors
     : product.image
       ? [{ image: product.image, name: 'Default', hex: '#d6d3d1' }]
       : []
-
-  const minPrice = Math.min(
-    ...PRODUCT_FABRICS.map((fabric) => fabric.price)
-  )
-
-  const maxPrice = Math.max(
-    ...PRODUCT_FABRICS.map((fabric) => fabric.price)
-  )
 
   const currentImage =
     selectedColor?.image || images[0]?.image || product.image

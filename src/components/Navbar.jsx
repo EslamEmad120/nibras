@@ -34,7 +34,7 @@ export default function Navbar() {
             الرئيسية
           </Link>
 
-          <Link to="/shop" className="text-[#4a5225] transition hover:text-[#bea642]">
+          <Link to="/collections" className="text-[#4a5225] transition hover:text-[#bea642]">
             المتجر
           </Link>
 

@@ -1,9 +1,15 @@
+
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { FiShoppingCart, FiEye } from 'react-icons/fi'
 import { useCart } from '../context/CartContext'
 import { formatPrice } from '../utils/formatters'
+import {
+  PRODUCT_METADATA,
+  getAvailableFabrics,
+  getFabricPrice,
+} from '../data/productMetadata'
 
 export default function ProductCard({ product }) {
   const { addItem } = useCart()
@@ -21,9 +27,26 @@ export default function ProductCard({ product }) {
     product.images?.[0] ||
     ''
 
+  const metadata = PRODUCT_METADATA?.[product.id]
+
+  const collection =
+    product.collection ||
+    metadata?.collection ||
+    'men'
+
+  const availableFabrics = getAvailableFabrics(collection)
+
+  const prices = availableFabrics.map((fabric) =>
+    getFabricPrice(fabric.id, collection)
+  )
+
+  const minPrice = Math.min(...prices)
+  const maxPrice = Math.max(...prices)
+
   function handleAddToCart() {
     const forCart = {
       ...product,
+      collection,
       price: product.price || 0,
       discountPrice: product.discountPrice || null,
       currency: product.currency || 'EGP',
@@ -51,7 +74,7 @@ export default function ProductCard({ product }) {
           <motion.img
             key={image}
             src={image}
-            alt={product.name}
+            alt={product.arabicName || product.name}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35 }}
@@ -81,10 +104,14 @@ export default function ProductCard({ product }) {
           {product.description}
         </p>
 
-        {/* colors */}
         <div className="mt-4 flex justify-end gap-3">
           {product.colors?.map((color) => {
-            const isLight = ['#fff', '#ffffff', '#fffaf2'].includes((color.hex || '').toLowerCase())
+            const isLight = [
+              '#fff',
+              '#ffffff',
+              '#fffaf2',
+            ].includes((color.hex || '').toLowerCase())
+
             return (
               <button
                 key={color.name}
@@ -109,19 +136,41 @@ export default function ProductCard({ product }) {
             {product.discountPrice ? (
               <>
                 <span>
-                  {formatPrice(product.discountPrice, product.currency || 'EGP')}
+                  {formatPrice(
+                    product.discountPrice,
+                    product.currency || 'EGP'
+                  )}
                 </span>
 
                 <span className="mr-2 text-sm text-gray-400 line-through">
-                  {formatPrice(product.price, product.currency || 'EGP')}
+                  {formatPrice(
+                    product.price,
+                    product.currency || 'EGP'
+                  )}
                 </span>
               </>
-            ) : product.price && product.price > 0 ? (
-              <>
-                {formatPrice(product.price, product.currency || 'EGP')}
-              </>
+            ) : prices.length > 0 ? (
+              <div>
+                <span className="text-xs font-medium text-gray-500">
+                  يبدأ من
+                </span>
+
+                <div>
+                  {formatPrice(
+                    minPrice,
+                    product.currency || 'EGP'
+                  )}
+                  {' - '}
+                  {formatPrice(
+                    maxPrice,
+                    product.currency || 'EGP'
+                  )}
+                </div>
+              </div>
             ) : (
-              <span className="text-sm text-gray-500">سعر عند الطلب</span>
+              <span className="text-sm text-gray-500">
+                سعر عند الطلب
+              </span>
             )}
           </div>
 

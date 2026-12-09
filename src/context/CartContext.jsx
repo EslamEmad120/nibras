@@ -1,6 +1,11 @@
+
 import { createContext, useContext, useEffect, useState } from 'react'
 import { BRAND } from '../config/config'
-import { PRODUCT_FABRICS } from '../data/productMetadata'
+import {
+  PRODUCT_FABRICS,
+  PRODUCT_METADATA,
+  getFabricPrice,
+} from '../data/productMetadata'
 
 const CartContext = createContext()
 
@@ -10,25 +15,53 @@ export function useCart() {
 
 const STORAGE_KEY = 'nebras_cart_v3'
 
+function getCollection(item) {
+  return (
+    item.collection ||
+    PRODUCT_METADATA[item.id]?.collection ||
+    'men'
+  )
+}
+
+function getFabric(fabricId, collection = 'men') {
+  const requestedFabric = PRODUCT_FABRICS.find(
+    (fabric) => fabric.id === fabricId
+  )
+
+  if (
+    requestedFabric &&
+    getFabricPrice(requestedFabric.id, collection) > 0
+  ) {
+    return requestedFabric
+  }
+
+  return (
+    PRODUCT_FABRICS.find(
+      (fabric) =>
+        fabric.id === 'milton' &&
+        getFabricPrice(fabric.id, collection) > 0
+    ) ||
+    PRODUCT_FABRICS.find(
+      (fabric) => getFabricPrice(fabric.id, collection) > 0
+    ) ||
+    PRODUCT_FABRICS[0]
+  )
+}
+
 const DEFAULT_FABRIC =
   PRODUCT_FABRICS.find((fabric) => fabric.id === 'milton') ||
   PRODUCT_FABRICS[0]
 
-function getFabric(fabricId) {
-  return (
-    PRODUCT_FABRICS.find((fabric) => fabric.id === fabricId) ||
-    DEFAULT_FABRIC
-  )
-}
-
 function normalizeCartItem(item) {
-  const fabric = getFabric(item.fabricId)
+  const collection = getCollection(item)
+  const fabric = getFabric(item.fabricId, collection)
 
   return {
     ...item,
+    collection,
     fabricId: fabric.id,
     fabricName: fabric.name,
-    price: fabric.price,
+    price: getFabricPrice(fabric.id, collection),
     discountPrice: null,
     quantity: Math.max(1, Number(item.quantity) || 1),
     color: item.color || null,
@@ -49,7 +82,6 @@ function readInitialCart() {
   try {
     const currentCart = localStorage.getItem(STORAGE_KEY)
 
-    // قراءة السلة القديمة لو مفيش بيانات محفوظة بالمفتاح الحالي
     const oldCart = currentCart
       ? null
       : localStorage.getItem('nebras_cart_v2')
@@ -81,16 +113,22 @@ export function CartProvider({ children }) {
 
   function addItem(product, options = {}) {
     const quantity = Math.max(1, Number(options.quantity) || 1)
-    const fabric = getFabric(options.fabricId || product.fabricId)
+    const collection = getCollection(product)
+
+    const fabric = getFabric(
+      options.fabricId || product.fabricId,
+      collection
+    )
 
     const newItem = normalizeCartItem({
       ...product,
+      collection,
       quantity,
       color: options.color || null,
       size: options.size || null,
       fabricId: fabric.id,
       fabricName: fabric.name,
-      price: fabric.price,
+      price: getFabricPrice(fabric.id, collection),
       discountPrice: null,
     })
 
@@ -120,7 +158,12 @@ export function CartProvider({ children }) {
     })
   }
 
-  function removeItem(id, color, size, fabricId = DEFAULT_FABRIC.id) {
+  function removeItem(
+    id,
+    color,
+    size,
+    fabricId = DEFAULT_FABRIC.id
+  ) {
     setItems((previousItems) =>
       previousItems.filter(
         (item) =>
@@ -165,11 +208,6 @@ export function CartProvider({ children }) {
   }
 
   function updateFabric(id, color, size, oldFabricId, newFabricId) {
-    const newFabric = getFabric(newFabricId)
-    const currentFabricId = oldFabricId || DEFAULT_FABRIC.id
-
-    if (currentFabricId === newFabric.id) return
-
     setItems((previousItems) => {
       const currentIndex = previousItems.findIndex((item) =>
         sameProductVariant(
@@ -177,13 +215,24 @@ export function CartProvider({ children }) {
           id,
           color,
           size,
-          currentFabricId
+          oldFabricId || DEFAULT_FABRIC.id
         )
       )
 
       if (currentIndex === -1) return previousItems
 
       const currentItem = previousItems[currentIndex]
+      const collection = getCollection(currentItem)
+      const newFabric = getFabric(newFabricId, collection)
+
+      if (currentItem.fabricId === newFabric.id) {
+        return previousItems
+      }
+
+      const newPrice = getFabricPrice(
+        newFabric.id,
+        collection
+      )
 
       const existingTargetIndex = previousItems.findIndex(
         (item, index) =>
@@ -197,8 +246,6 @@ export function CartProvider({ children }) {
           )
       )
 
-      // لو فيه نفس المنتج بنفس اللون والمقاس ونوع القماش الجديد،
-      // ندمج الكميات بدل ما نكرر المنتج في السلة.
       if (existingTargetIndex !== -1) {
         return previousItems.reduce((result, item, index) => {
           if (index === currentIndex) return result
@@ -222,7 +269,7 @@ export function CartProvider({ children }) {
               ...item,
               fabricId: newFabric.id,
               fabricName: newFabric.name,
-              price: newFabric.price,
+              price: newPrice,
               discountPrice: null,
             }
           : item
@@ -235,7 +282,8 @@ export function CartProvider({ children }) {
   }
 
   const subtotal = items.reduce(
-    (sum, item) => sum + Number(item.price || 0) * item.quantity,
+    (sum, item) =>
+      sum + Number(item.price || 0) * item.quantity,
     0
   )
 

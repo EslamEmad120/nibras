@@ -1,7 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 
 import { useCart } from '../context/CartContext'
-import { PRODUCT_FABRICS } from '../data/productMetadata'
+import {
+  PRODUCT_FABRICS,
+  PRODUCT_METADATA,
+} from '../data/productMetadata'
 
 import QuantitySelector from '../components/QuantitySelector'
 import EmptyState from '../components/EmptyState'
@@ -12,6 +15,16 @@ function formatPrice(price, currency = 'EGP') {
     currency,
     maximumFractionDigits: 0,
   }).format(price || 0)
+}
+
+function getFabricPrice(fabric, collection) {
+  if (!fabric) return 0
+
+  if (collection === 'kids') {
+    return fabric.kidsPrice ?? 0
+  }
+
+  return fabric.menPrice ?? fabric.price ?? 0
 }
 
 export default function Cart() {
@@ -50,16 +63,39 @@ export default function Cart() {
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {items.map((item) => {
+            const collection =
+              item.collection ||
+              PRODUCT_METADATA[item.id]?.collection ||
+              'men'
+
+            const isKids = collection === 'kids'
+
+            const availableFabrics = PRODUCT_FABRICS.filter(
+              (fabric) =>
+                !isKids || fabric.kidsPrice !== null
+            )
+
             const fabricId = item.fabricId || 'milton'
 
             const selectedFabric =
-              PRODUCT_FABRICS.find((fabric) => fabric.id === fabricId) ||
-              PRODUCT_FABRICS.find((fabric) => fabric.id === 'milton') ||
-              PRODUCT_FABRICS[0]
+              availableFabrics.find(
+                (fabric) => fabric.id === fabricId
+              ) ||
+              availableFabrics.find(
+                (fabric) => fabric.id === 'milton'
+              ) ||
+              availableFabrics[0]
+
+            const selectedPrice = getFabricPrice(
+              selectedFabric,
+              collection
+            )
 
             const itemImage =
               item.selectedImage ||
-              item.colors?.find((color) => color.name === item.color)?.image ||
+              item.colors?.find(
+                (color) => color.name === item.color
+              )?.image ||
               item.image
 
             return (
@@ -100,7 +136,7 @@ export default function Cart() {
                     )}
 
                     <p className="mt-2 font-bold text-gray-900">
-                      {formatPrice(selectedFabric.price)}
+                      {formatPrice(selectedPrice)}
                     </p>
                   </div>
 
@@ -126,8 +162,14 @@ export default function Cart() {
                   </h3>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {PRODUCT_FABRICS.map((fabric) => {
-                      const isSelected = fabric.id === fabricId
+                    {availableFabrics.map((fabric) => {
+                      const isSelected =
+                        fabric.id === selectedFabric.id
+
+                      const fabricPrice = getFabricPrice(
+                        fabric,
+                        collection
+                      )
 
                       return (
                         <button
@@ -167,7 +209,7 @@ export default function Cart() {
                           </span>
 
                           <span className="text-sm font-bold text-gray-900">
-                            {formatPrice(fabric.price)}
+                            {formatPrice(fabricPrice)}
                           </span>
                         </button>
                       )
@@ -177,7 +219,9 @@ export default function Cart() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-4">
                   <div>
-                    <p className="mb-2 text-xs text-gray-500">الكمية</p>
+                    <p className="mb-2 text-xs text-gray-500">
+                      الكمية
+                    </p>
 
                     <QuantitySelector
                       value={item.quantity}
@@ -200,7 +244,7 @@ export default function Cart() {
 
                     <p className="mt-1 font-bold text-gray-900">
                       {formatPrice(
-                        selectedFabric.price * item.quantity
+                        selectedPrice * item.quantity
                       )}
                     </p>
                   </div>
@@ -225,7 +269,9 @@ export default function Cart() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-gray-600">إجمالي المنتجات</span>
+              <span className="text-gray-600">
+                إجمالي المنتجات
+              </span>
               <span className="font-semibold text-gray-900">
                 {formatPrice(subtotal)}
               </span>
