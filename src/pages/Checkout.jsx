@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext'
 import { createOrder } from '../services/ordersService'
 import { BRAND } from '../config/config'
 import { formatPrice } from '../utils/formatters'
+import { trackEvent } from '../utils/metaPixel'
 
 const GOVERNORATES = [
   'القاهرة',
@@ -155,7 +156,19 @@ export default function Checkout() {
         createdAt: new Date().toISOString(),
       }
 
-      await createOrder(payload)
+      // حفظ الطلب والحصول على رقمه
+      const savedOrder = await createOrder(payload)
+
+      // تسجيل عملية الشراء في Meta Pixel
+      try {
+        trackEvent('Purchase', {
+          value: finalPrice,
+          currency: 'EGP',
+          eventID: savedOrder.id,
+        })
+      } catch (pixelError) {
+        console.error('Meta Pixel Purchase tracking error:', pixelError)
+      }
 
       const lines = []
 
