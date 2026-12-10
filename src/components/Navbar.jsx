@@ -88,7 +88,7 @@ export default function Navbar() {
             </Link>
 
             <Link
-              to="/shop"
+              to="/collections"
               onClick={closeMenu}
               className="text-[#4a5225] hover:text-[#bea642]"
             >

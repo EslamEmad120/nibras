@@ -1,9 +1,7 @@
+
 export const BRAND = {
   name: 'نبراس | Nebras',
   currency: 'EGP',
-
-  // رسوم الشحن
-  deliveryFees: 25,
 
   // رقم الواتساب الخاص بالطلبات
   whatsappNumber: '201515114352',

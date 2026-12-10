@@ -19,8 +19,7 @@ export default function ProductCard({ product }) {
       ? product.colors[0]
       : null
 
-  const [selectedColor, setSelectedColor] =
-    useState(defaultColor)
+  const [selectedColor, setSelectedColor] = useState(defaultColor)
 
   const image =
     selectedColor?.image ||
@@ -40,8 +39,8 @@ export default function ProductCard({ product }) {
     getFabricPrice(fabric.id, collection)
   )
 
-  const minPrice = Math.min(...prices)
-  const maxPrice = Math.max(...prices)
+  const minPrice = prices.length ? Math.min(...prices) : 0
+  const maxPrice = prices.length ? Math.max(...prices) : 0
 
   function handleAddToCart() {
     const forCart = {
@@ -55,7 +54,7 @@ export default function ProductCard({ product }) {
 
     addItem(forCart, {
       quantity: 1,
-      color: selectedColor?.arabicName,
+      color: selectedColor?.arabicName || selectedColor?.name || null,
       size: product.sizes?.[0] || null,
     })
   }
@@ -104,20 +103,19 @@ export default function ProductCard({ product }) {
           {product.description}
         </p>
 
-        <div className="mt-4 flex justify-end gap-3">
+        <div className="mt-4 flex flex-wrap justify-end gap-3">
           {product.colors?.map((color) => {
-            const isLight = [
-              '#fff',
-              '#ffffff',
-              '#fffaf2',
-            ].includes((color.hex || '').toLowerCase())
+            const isLight = color.hex?.toLowerCase() === '#ffffff'
 
             return (
               <button
                 key={color.name}
+                type="button"
                 onClick={() => setSelectedColor(color)}
                 aria-label={`اختار ${color.name}`}
-                className={`flex h-8 w-8 items-center justify-center rounded-full border-2 transition-shadow duration-150 ${
+                aria-pressed={selectedColor?.name === color.name}
+                title={color.name}
+                className={`h-8 w-8 rounded-full border-2 transition-shadow duration-150 ${
                   selectedColor?.name === color.name
                     ? 'ring-2 ring-[#bea642] scale-110 shadow-md'
                     : 'border-gray-200'
@@ -130,6 +128,10 @@ export default function ProductCard({ product }) {
             )
           })}
         </div>
+
+        <p className="mt-2 text-xs text-gray-500">
+          اللون المختار: {selectedColor?.arabicName || selectedColor?.name || 'غير محدد'}
+        </p>
 
         <div className="mt-5 flex items-center justify-between">
           <div className="text-lg font-bold text-[#111827]">
@@ -152,19 +154,13 @@ export default function ProductCard({ product }) {
             ) : prices.length > 0 ? (
               <div>
                 <span className="text-xs font-medium text-gray-500">
-                  يبدأ من
+                  السعر حسب القماش
                 </span>
 
                 <div>
-                  {formatPrice(
-                    minPrice,
-                    product.currency || 'EGP'
-                  )}
+                  {formatPrice(minPrice, product.currency || 'EGP')}
                   {' - '}
-                  {formatPrice(
-                    maxPrice,
-                    product.currency || 'EGP'
-                  )}
+                  {formatPrice(maxPrice, product.currency || 'EGP')}
                 </div>
               </div>
             ) : (
@@ -183,6 +179,7 @@ export default function ProductCard({ product }) {
             </Link>
 
             <button
+              type="button"
               onClick={handleAddToCart}
               className="flex items-center gap-2 rounded-full bg-[#4a5225] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#bea642]"
             >

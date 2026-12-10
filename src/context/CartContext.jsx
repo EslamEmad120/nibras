@@ -14,6 +14,7 @@ export function useCart() {
 }
 
 const STORAGE_KEY = 'nebras_cart_v3'
+const WEIGHT_STORAGE_KEY = 'nebras_customer_weight_v1'
 
 function getCollection(item) {
   return (
@@ -100,8 +101,17 @@ function readInitialCart() {
   }
 }
 
+function readInitialWeight() {
+  try {
+    return localStorage.getItem(WEIGHT_STORAGE_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
 export function CartProvider({ children }) {
   const [items, setItems] = useState(readInitialCart)
+  const [customerWeight, setCustomerWeight] = useState(readInitialWeight)
 
   useEffect(() => {
     try {
@@ -110,6 +120,18 @@ export function CartProvider({ children }) {
       console.warn('Saving cart failed:', error)
     }
   }, [items])
+
+  useEffect(() => {
+    try {
+      if (customerWeight === '') {
+        localStorage.removeItem(WEIGHT_STORAGE_KEY)
+      } else {
+        localStorage.setItem(WEIGHT_STORAGE_KEY, customerWeight)
+      }
+    } catch (error) {
+      console.warn('Saving customer weight failed:', error)
+    }
+  }, [customerWeight])
 
   function addItem(product, options = {}) {
     const quantity = Math.max(1, Number(options.quantity) || 1)
@@ -279,7 +301,22 @@ export function CartProvider({ children }) {
 
   function clearCart() {
     setItems([])
+    setCustomerWeight('')
   }
+
+  const totalQuantity = items.reduce(
+    (sum, item) => sum + Number(item.quantity || 0),
+    0
+  )
+
+  const weight = Number(customerWeight)
+
+  const surchargePerItem =
+    customerWeight !== '' &&
+    Number.isFinite(weight) &&
+    weight >= 90
+      ? 50
+      : 0
 
   const subtotal = items.reduce(
     (sum, item) =>
@@ -287,8 +324,13 @@ export function CartProvider({ children }) {
     0
   )
 
+  const weightSurcharge = totalQuantity * surchargePerItem
+
   const delivery = items.length > 0 ? BRAND.deliveryFees : 0
-  const total = subtotal + delivery
+
+  const totalBeforeDelivery = subtotal + weightSurcharge
+
+  const total = totalBeforeDelivery + delivery
 
   return (
     <CartContext.Provider
@@ -302,6 +344,12 @@ export function CartProvider({ children }) {
         subtotal,
         delivery,
         total,
+        totalQuantity,
+        customerWeight,
+        setCustomerWeight,
+        surchargePerItem,
+        weightSurcharge,
+        totalBeforeDelivery,
       }}
     >
       {children}

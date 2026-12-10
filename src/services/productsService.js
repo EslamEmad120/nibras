@@ -5,20 +5,19 @@ import sampleProducts from '../data/sampleProducts'
 import { PRODUCT_METADATA, PRODUCT_FABRICS } from '../data/productMetadata'
 import { getImageGroups } from '../utils/imageMapper'
 
-function colorNameToHex(name) {
-  const colors = {
-    Default: '#d6d3d1',
-    Black: '#171717',
-    White: '#ffffff',
-    Red: '#dc2626',
-    Blue: '#2563eb',
-    Green: '#16a34a',
-    Gray: '#6b7280',
-    Brown: '#92400e',
-  }
-
-  return colors[name] || '#d6d3d1'
-}
+const AVAILABLE_COLORS = [
+  { name: 'أسود', hex: '#171717' },
+  { name: 'أزرق', hex: '#2563eb' },
+  { name: 'بترولي', hex: '#006b70' },
+  { name: 'كحلي', hex: '#172554' },
+  { name: 'مينت', hex: '#98e2c6' },
+  { name: 'لافندر', hex: '#b9a3e3' },
+  { name: 'موف', hex: '#8b5a9f' },
+  { name: 'أبيض', hex: '#ffffff' },
+  { name: 'برجاندي', hex: '#800020' },
+  { name: 'زيتي', hex: '#556b2f' },
+  { name: 'بني', hex: '#92400e' },
+]
 
 function filterAndMapProducts(products) {
   const groups = getImageGroups()
@@ -33,11 +32,16 @@ function filterAndMapProducts(products) {
         String(product.id || '').toLowerCase() === key.toLowerCase()
     )
 
-    const colors = images.map((img) => ({
-      name: img.color,
-      arabicName: img.color,
-      hex: colorNameToHex(img.color),
-      image: img.src,
+    const defaultImage =
+      images.find((img) => img.color === 'Default')?.src ||
+      images[0]?.src ||
+      ''
+
+    const colors = AVAILABLE_COLORS.map((color) => ({
+      name: color.name,
+      arabicName: color.name,
+      hex: color.hex,
+      image: defaultImage,
     }))
 
     const metadataOverride = PRODUCT_METADATA[key] || {}
@@ -77,7 +81,7 @@ function filterAndMapProducts(products) {
         baseProduct.collection ||
         inferredCollection,
       colors,
-      images: colors.map((color) => color.image),
+      images: defaultImage ? [defaultImage] : [],
       currency:
         metadataOverride.currency ||
         baseProduct.currency ||

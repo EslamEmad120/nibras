@@ -55,7 +55,7 @@ export default function ProductDetails() {
         if (result) {
           setSelectedColor(result.colors?.[0] || null)
           setSelectedSize(result.sizes?.[0] || null)
-          setTitle(result.name || result.arabicName || 'تفاصيل المنتج')
+          setTitle(result.arabicName || result.name || 'تفاصيل المنتج')
         }
       } catch (error) {
         console.error('Loading product failed:', error)
@@ -107,12 +107,21 @@ export default function ProductDetails() {
     getFabricPrice(fabric.id, collection)
   )
 
-  const minPrice = Math.min(...prices)
-  const maxPrice = Math.max(...prices)
+  const minPrice = prices.length ? Math.min(...prices) : 0
+  const maxPrice = prices.length ? Math.max(...prices) : 0
 
   function handleAddToCart() {
     const defaultFabric =
-      PRODUCT_FABRICS.find((fabric) => fabric.id === 'milton')
+      PRODUCT_FABRICS.find(
+        (fabric) =>
+          fabric.id === 'milton' &&
+          getFabricPrice(fabric.id, collection) > 0
+      ) || availableFabrics[0]
+
+    if (!defaultFabric) {
+      alert('لا يوجد نوع قماش متاح للمنتج حاليًا')
+      return
+    }
 
     const fabricPrice = getFabricPrice(
       defaultFabric.id,
@@ -135,7 +144,7 @@ export default function ProductDetails() {
 
     addItem(forCart, {
       quantity: qty,
-      color: selectedColor?.name || null,
+      color: selectedColor?.arabicName || selectedColor?.name || null,
       size: selectedSize || null,
       fabricId: defaultFabric.id,
     })
@@ -143,14 +152,11 @@ export default function ProductDetails() {
     navigate('/cart')
   }
 
-  const images = product.colors?.length
-    ? product.colors
-    : product.image
-      ? [{ image: product.image, name: 'Default', hex: '#d6d3d1' }]
-      : []
-
   const currentImage =
-    selectedColor?.image || images[0]?.image || product.image
+    selectedColor?.image ||
+    product.colors?.[0]?.image ||
+    product.image ||
+    product.images?.[0]
 
   return (
     <section className="container mx-auto px-4 py-8" dir="rtl">
@@ -173,30 +179,6 @@ export default function ProductDetails() {
               </div>
             )}
           </motion.div>
-
-          {images.length > 1 && (
-            <div className="mt-4 flex flex-wrap gap-3">
-              {images.map((color, index) => (
-                <button
-                  key={`${color.name}-${index}`}
-                  type="button"
-                  onClick={() => setSelectedColor(color)}
-                  className={`h-20 w-20 overflow-hidden rounded-xl border-2 transition ${
-                    selectedColor?.name === color.name
-                      ? 'border-black'
-                      : 'border-transparent'
-                  }`}
-                  aria-label={`عرض لون ${color.arabicName || color.name}`}
-                >
-                  <img
-                    src={color.image}
-                    alt={color.arabicName || color.name}
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="flex flex-col">
@@ -215,42 +197,53 @@ export default function ProductDetails() {
             )}
 
             <div className="mb-7">
-              <p className="text-xl font-bold text-gray-900">
-                من {formatPrice(minPrice)} إلى {formatPrice(maxPrice)}
-              </p>
+              {prices.length > 0 ? (
+                <>
+                  <p className="text-xl font-bold text-gray-900">
+                    من {formatPrice(minPrice)} إلى {formatPrice(maxPrice)}
+                  </p>
 
-              <p className="mt-1 text-sm text-gray-500">
-                السعر النهائي حسب نوع القماش اللي هتختاره في السلة
-              </p>
+                  <p className="mt-1 text-sm text-gray-500">
+                    السعر النهائي حسب نوع القماش اللي هتختاره في السلة
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-gray-500">
+                  السعر غير متاح حاليًا
+                </p>
+              )}
             </div>
 
-            {images.length > 0 && (
+            {product.colors?.length > 0 && (
               <div className="mb-6">
                 <h2 className="mb-3 font-semibold text-gray-900">
-                  اللون
-                  {selectedColor?.arabicName || selectedColor?.name
-                    ? `: ${selectedColor.arabicName || selectedColor.name}`
-                    : ''}
+                  اللون: {selectedColor?.arabicName || selectedColor?.name || 'اختار لون'}
                 </h2>
 
                 <div className="flex flex-wrap gap-3">
-                  {images.map((color, index) => (
-                    <button
-                      key={`${color.name}-${index}`}
-                      type="button"
-                      onClick={() => setSelectedColor(color)}
-                      className={`h-10 w-10 rounded-full border-2 transition ${
-                        selectedColor?.name === color.name
-                          ? 'border-black ring-2 ring-gray-300 ring-offset-2'
-                          : 'border-gray-300'
-                      }`}
-                      style={{
-                        backgroundColor: color.hex || '#d6d3d1',
-                      }}
-                      title={color.arabicName || color.name}
-                      aria-label={color.arabicName || color.name}
-                    />
-                  ))}
+                  {product.colors.map((color) => {
+                    const isLight = color.hex?.toLowerCase() === '#ffffff'
+
+                    return (
+                      <button
+                        key={color.name}
+                        type="button"
+                        onClick={() => setSelectedColor(color)}
+                        className={`h-10 w-10 rounded-full border-2 transition ${
+                          selectedColor?.name === color.name
+                            ? 'border-black ring-2 ring-gray-300 ring-offset-2'
+                            : 'border-gray-300'
+                        }`}
+                        style={{
+                          backgroundColor: color.hex || '#d6d3d1',
+                          borderColor: isLight ? '#d1d5db' : undefined,
+                        }}
+                        title={color.arabicName || color.name}
+                        aria-label={color.arabicName || color.name}
+                        aria-pressed={selectedColor?.name === color.name}
+                      />
+                    )
+                  })}
                 </div>
               </div>
             )}
@@ -294,7 +287,8 @@ export default function ProductDetails() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="w-full rounded-xl bg-black px-6 py-4 font-bold text-white transition hover:bg-gray-800"
+              disabled={!availableFabrics.length}
+              className="w-full rounded-xl bg-black px-6 py-4 font-bold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               أضف إلى السلة
             </button>
