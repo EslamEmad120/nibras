@@ -1,5 +1,4 @@
-
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useCart } from '../context/CartContext'
 import { createOrder } from '../services/ordersService'
 import { BRAND } from '../config/config'
@@ -37,10 +36,11 @@ const GOVERNORATES = [
 ]
 
 function getDeliveryFees(governorate) {
+  if (!governorate) return null
   if (governorate === 'القاهرة') return 90
   if (governorate === 'الإسكندرية') return 50
 
-  return null
+  return 100
 }
 
 export default function Checkout() {
@@ -97,7 +97,7 @@ export default function Checkout() {
     }
 
     if (delivery === null) {
-      alert('الشحن للمحافظة دي لسه مش متاح. اختار القاهرة أو الإسكندرية حاليًا.')
+      alert('من فضلك اختار المحافظة')
       return
     }
 
@@ -294,12 +294,6 @@ export default function Checkout() {
               ))}
             </select>
 
-            {form.governorate && delivery === null && (
-              <p className="text-sm text-red-600">
-                سعر الشحن للمحافظة دي لم يتحدد بعد، والطلب غير متاح لها حاليًا.
-              </p>
-            )}
-
             {delivery !== null && (
               <div className="rounded-xl bg-gray-50 p-4 text-sm text-[#4a5225]">
                 رسوم الشحن: {formatPrice(delivery, 'EGP')}
@@ -366,7 +360,7 @@ export default function Checkout() {
                   <span>رسوم الشحن</span>
                   <span>
                     {delivery === null
-                      ? 'غير متاح حاليًا'
+                      ? 'اختر المحافظة'
                       : formatPrice(delivery, 'EGP')}
                   </span>
                 </div>

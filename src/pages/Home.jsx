@@ -143,7 +143,7 @@ export default function Home() {
               className="text-right"
             >
               <span className="inline-block rounded-full bg-[#bea642]/15 px-5 py-2 text-sm font-semibold text-[#bea642]">
-                NEW COLLECTION 2026
+                NEW COLLECTION 2027
               </span>
 
               <h1 className="mt-8 text-5xl font-bold leading-tight text-[#4a5225] lg:text-6xl">
@@ -168,7 +168,7 @@ export default function Home() {
 
               <div className="mt-10 flex flex-wrap justify-end gap-4">
                 <Link
-                  to="/shop"
+                  to="/collections"
                   className="rounded-full bg-[#4a5225] px-8 py-4 font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-[#bea642]"
                 >
                   تسوق الآن
@@ -191,7 +191,7 @@ export default function Home() {
                   className="rounded-3xl bg-white p-5 text-center shadow-sm"
                 >
                   <h3 className="text-3xl font-bold text-[#4a5225]">
-                    <AnimatedCounter value={500} prefix="+" />
+                    <AnimatedCounter value={100} prefix="+" />
                   </h3>
 
                   <p className="mt-2 text-sm text-gray-500">عميل سعيد</p>
@@ -219,10 +219,10 @@ export default function Home() {
                   className="rounded-3xl bg-white p-5 text-center shadow-sm"
                 >
                   <h3 className="text-3xl font-bold text-[#4a5225]">
-                    <AnimatedCounter value={24} suffix="H" />
+                    <AnimatedCounter value={27} suffix="" />
                   </h3>
 
-                  <p className="mt-2 text-sm text-gray-500">تجهيز سريع للطلبات</p>
+                  <p className="mt-2 text-sm text-gray-500">محافظة</p>
                 </motion.div>
               </div>
             </motion.div>
@@ -337,7 +337,7 @@ export default function Home() {
 </div>
 
             <Link
-              to="/shop"
+              to="/collections"
               className="mt-10 inline-flex rounded-full bg-[#bea642] px-8 py-4 font-semibold text-white transition hover:scale-105"
             >
               ابدأ التسوق الآن
