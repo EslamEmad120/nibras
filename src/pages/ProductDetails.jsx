@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate, useParams } from 'react-router-dom'
 
@@ -11,6 +10,7 @@ import {
   getAvailableFabrics,
   getFabricPrice,
 } from '../data/productMetadata'
+import { trackGA } from '../utils/analytics'
 
 import QuantitySelector from '../components/QuantitySelector'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -38,6 +38,7 @@ export default function ProductDetails() {
   const [qty, setQty] = useState(1)
   const [selectedColor, setSelectedColor] = useState(null)
   const [selectedSize, setSelectedSize] = useState(null)
+  const trackedProductId = useRef(null)
 
   useEffect(() => {
     let isMounted = true
@@ -76,6 +77,40 @@ export default function ProductDetails() {
       isMounted = false
     }
   }, [id])
+
+  useEffect(() => {
+    if (!product || trackedProductId.current === String(product.id)) return
+
+    const collection =
+      product.collection ||
+      PRODUCT_METADATA[product.id]?.collection ||
+      'men'
+
+    const availableFabrics = getAvailableFabrics(collection)
+
+    const defaultFabric =
+      availableFabrics.find((fabric) => fabric.id === 'milton') ||
+      availableFabrics[0]
+
+    if (!defaultFabric) return
+
+    const price = getFabricPrice(defaultFabric.id, collection)
+
+    trackGA('view_item', {
+      currency: product.currency || 'EGP',
+      value: price,
+      items: [{
+        item_id: String(product.id),
+        item_name: product.arabicName || product.name || 'منتج',
+        item_category: collection,
+        item_variant: defaultFabric.name,
+        price,
+        quantity: 1,
+      }],
+    })
+
+    trackedProductId.current = String(product.id)
+  }, [product])
 
   if (loading) {
     return <LoadingSpinner />

@@ -1,4 +1,4 @@
-
+import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useCart } from '../context/CartContext'
@@ -7,6 +7,7 @@ import {
   PRODUCT_METADATA,
   getFabricPrice,
 } from '../data/productMetadata'
+import { trackGA, getGAItems } from '../utils/analytics'
 
 import QuantitySelector from '../components/QuantitySelector'
 import EmptyState from '../components/EmptyState'
@@ -21,6 +22,7 @@ function formatPrice(price, currency = 'EGP') {
 
 export default function Cart() {
   const navigate = useNavigate()
+  const trackedCartView = useRef(false)
 
   const {
     items,
@@ -36,6 +38,23 @@ export default function Cart() {
     weightSurcharge,
     totalBeforeDelivery,
   } = useCart()
+
+  useEffect(() => {
+    if (!items.length || trackedCartView.current) return
+
+    const analyticsItems = items.map((item) => ({
+      ...item,
+      price: Number(item.price || 0) + surchargePerItem,
+    }))
+
+    trackGA('view_cart', {
+      currency: 'EGP',
+      value: subtotal + weightSurcharge,
+      items: getGAItems(analyticsItems),
+    })
+
+    trackedCartView.current = true
+  }, [items, subtotal, weightSurcharge, surchargePerItem])
 
   if (!items.length) {
     return (
@@ -53,6 +72,21 @@ export default function Cart() {
   const weight = Number(customerWeight)
 
   const hasWeight = customerWeight !== '' && Number.isFinite(weight) && weight > 0
+
+  function handleBeginCheckout() {
+    const analyticsItems = items.map((item) => ({
+      ...item,
+      price: Number(item.price || 0) + surchargePerItem,
+    }))
+
+    trackGA('begin_checkout', {
+      currency: 'EGP',
+      value: subtotal + weightSurcharge,
+      items: getGAItems(analyticsItems),
+    })
+
+    navigate('/checkout')
+  }
 
   return (
     <section className="container mx-auto max-w-5xl px-4 py-8" dir="rtl">
@@ -368,7 +402,7 @@ export default function Cart() {
 
           <button
             type="button"
-            onClick={() => navigate('/checkout')}
+            onClick={handleBeginCheckout}
             className="mt-6 w-full rounded-xl bg-[#4a5225] px-5 py-4 font-bold text-white transition hover:bg-[#bea642]"
           >
             إتمام الطلب

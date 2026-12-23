@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useEffect, useState } from 'react'
 import { BRAND } from '../config/config'
 import {
@@ -6,6 +5,7 @@ import {
   PRODUCT_METADATA,
   getFabricPrice,
 } from '../data/productMetadata'
+import { trackGA, getGAItems } from '../utils/analytics'
 
 const CartContext = createContext()
 
@@ -152,6 +152,13 @@ export function CartProvider({ children }) {
       fabricName: fabric.name,
       price: getFabricPrice(fabric.id, collection),
       discountPrice: null,
+    })
+
+    // GA4: سجل الكمية التي أضافها العميل في هذه العملية فقط.
+    trackGA('add_to_cart', {
+      currency: 'EGP',
+      value: Number(newItem.price || 0) * quantity,
+      items: getGAItems([newItem]),
     })
 
     setItems((previousItems) => {

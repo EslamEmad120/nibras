@@ -4,6 +4,7 @@ import { createOrder } from '../services/ordersService'
 import { BRAND } from '../config/config'
 import { formatPrice } from '../utils/formatters'
 import { trackEvent } from '../utils/metaPixel'
+import { trackGA, getGAItems } from '../utils/analytics'
 
 const GOVERNORATES = [
   'القاهرة',
@@ -81,6 +82,20 @@ export default function Checkout() {
       ...previous,
       [field]: value,
     }))
+
+    if (field === 'governorate' && value && value !== form.governorate) {
+      const analyticsItems = items.map((item) => ({
+        ...item,
+        price: Number(item.price || 0) + surchargePerItem,
+      }))
+
+      trackGA('add_shipping_info', {
+        currency: 'EGP',
+        value: subtotal + weightSurcharge,
+        shipping_tier: value,
+        items: getGAItems(analyticsItems),
+      })
+    }
   }
 
   async function handleSubmit(e) {
@@ -114,7 +129,6 @@ export default function Checkout() {
     try {
       const orderItems = items.map((item) => {
         const basePrice = Number(item.price || 0)
-
         const finalUnitPrice = basePrice + surchargePerItem
 
         return {
@@ -156,10 +170,30 @@ export default function Checkout() {
         createdAt: new Date().toISOString(),
       }
 
-      // حفظ الطلب والحصول على رقمه
+      // لا نسجل purchase إلا بعد أن يؤكد createOrder نجاح حفظ الطلب.
       const savedOrder = await createOrder(payload)
 
-      // تسجيل عملية الشراء في Meta Pixel
+      if (!savedOrder?.id) {
+        throw new Error('Order was created without a valid order ID')
+      }
+
+      // GA4: طلب مسجل في النظام، وليس إثباتاً على إتمام الدفع أو التسليم.
+      try {
+        trackGA('purchase', {
+          transaction_id: String(savedOrder.id),
+          currency: 'EGP',
+          value: orderItems.reduce(
+            (sum, item) => sum + Number(item.totalItemPrice || 0),
+            0
+          ),
+          shipping: delivery,
+          items: getGAItems(orderItems),
+        })
+      } catch (analyticsError) {
+        console.error('Google Analytics Purchase tracking error:', analyticsError)
+      }
+
+      // Meta Pixel: الإبقاء على التتبع الحالي دون تغيير.
       try {
         trackEvent('Purchase', {
           value: finalPrice,
